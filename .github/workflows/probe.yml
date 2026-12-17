@@ -1,0 +1,41 @@
+name: Chromium pack transfer check
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: chromium-pack-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.run_attempt == '1' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      IMAGE: registry.cn-shanghai.aliyuncs.com/uzxmx/chromium-workbench:probe-${{ github.run_id }}
+    steps:
+      - name: Check ACR login
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ACR_USERNAME" && test -n "$ACR_PASSWORD" || { echo "Missing ACR secrets"; exit 1; }
+          printf '%s' "$ACR_PASSWORD" | docker login registry.cn-shanghai.aliyuncs.com -u "$ACR_USERNAME" --password-stdin
+      - name: Read one pinned Git pack range
+        run: |
+          set -euo pipefail
+          curl -fsS --range 0-536870911 --max-filesize 536870912 --max-time 300 \
+            -w 'HTTP %{http_code}, download seconds %{time_total}\n' \
+            'https://storage.googleapis.com/chromium-git-cache/v2/chromium.googlesource.com-chromium-src/1712628/objects/pack/pack-fe48c847e105aa3cc2ec54a9096894accd82f088.pack?generation=1797423673709385' -o part
+          test "$(stat -c %s part)" = 536870912
+          test "$(head -c 4 part)" = PACK
+          sha256sum part | tee SHA256SUMS
+          printf 'FROM scratch\nCOPY part SHA256SUMS /\n' | docker build -t "$IMAGE" -f - .
+      - name: Push one layer
+        run: |
+          set -euo pipefail
+          SECONDS=0
+          docker push "$IMAGE"
+          echo "Push seconds $SECONDS"
+      - name: Log out
+        if: always()
+        run: docker logout registry.cn-shanghai.aliyuncs.com
