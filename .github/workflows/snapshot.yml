@@ -1,0 +1,37 @@
+name: Build Chromium source snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: 'Enter 1712628 to publish the full Chromium source snapshot'
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: chromium-pack-probe
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.run_attempt == '1' && github.ref == 'refs/heads/main' && inputs.snapshot == '1712628'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test mirror reconstruction and integrity checks
+        run: python3 scripts/test_snapshot.py
+      - name: Authenticate to Shanghai ACR
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ACR_USERNAME:?Missing ACR_USERNAME}" "${ACR_PASSWORD:?Missing ACR_PASSWORD}"
+          printf '%s' "$ACR_PASSWORD" | docker login registry.cn-shanghai.aliyuncs.com -u "$ACR_USERNAME" --password-stdin
+      - name: Verify source packs and publish the build dependency
+        run: python3 -u scripts/snapshot.py publish 1712628
+      - name: Log out
+        if: always()
+        run: docker logout registry.cn-shanghai.aliyuncs.com

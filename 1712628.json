@@ -1,0 +1,117 @@
+{
+  "HEAD": {
+    "generation": "1797423661765007",
+    "md5Hash": "z33TzlGVjF8T/s6VfMQX+w==",
+    "size": "21"
+  },
+  "objects/pack/pack-6acbe4dc8fbb245ee292b90c7ad8ec7cf7f719a0.idx": {
+    "generation": "1797423666109120",
+    "md5Hash": "Cbb1uy53z446YRVmq2VHLA==",
+    "size": "251064388"
+  },
+  "objects/pack/pack-6acbe4dc8fbb245ee292b90c7ad8ec7cf7f719a0.pack": {
+    "generation": "1797423692408040",
+    "md5Hash": "jdkYuoi4ZyRG8zvKrMVfXQ==",
+    "size": "2147482831"
+  },
+  "objects/pack/pack-6acbe4dc8fbb245ee292b90c7ad8ec7cf7f719a0.rev": {
+    "generation": "1797423662833470",
+    "md5Hash": "oGstjJo4FgKSZVZEEpJ8Tg==",
+    "size": "35866240"
+  },
+  "objects/pack/pack-7607c2d001b4eed5402c3b556859de168405b945.idx": {
+    "generation": "1797423663097547",
+    "md5Hash": "VkP+bsCIUcrdqRM4z9ltFg==",
+    "size": "40496576"
+  },
+  "objects/pack/pack-7607c2d001b4eed5402c3b556859de168405b945.pack": {
+    "generation": "1797423678707870",
+    "md5Hash": "vVUvG32CNnD+js5uo7IioQ==",
+    "size": "2147440943"
+  },
+  "objects/pack/pack-7607c2d001b4eed5402c3b556859de168405b945.rev": {
+    "generation": "1797423662282679",
+    "md5Hash": "hxLZOn11pCGc+BH8qD+1ew==",
+    "size": "5785124"
+  },
+  "objects/pack/pack-a8a83628dc88a5396934ec378d32f2467181895a.idx": {
+    "generation": "1797423662910461",
+    "md5Hash": "Rn45jSeH/LdGqo1etyZFMg==",
+    "size": "35734924"
+  },
+  "objects/pack/pack-a8a83628dc88a5396934ec378d32f2467181895a.pack": {
+    "generation": "1797423684781279",
+    "md5Hash": "fhvQAf+c70EdXzcEn3CCMA==",
+    "size": "2147483079"
+  },
+  "objects/pack/pack-a8a83628dc88a5396934ec378d32f2467181895a.rev": {
+    "generation": "1797423662116637",
+    "md5Hash": "Tb1R1TkOVQCEQSNQ5nq+vA==",
+    "size": "5104888"
+  },
+  "objects/pack/pack-bef863f094ba5d381c2753528076fa69c3b903dd.idx": {
+    "generation": "1797423665958302",
+    "md5Hash": "bNsDbSmo/iKwzxbvwAUgnw==",
+    "size": "417836644"
+  },
+  "objects/pack/pack-bef863f094ba5d381c2753528076fa69c3b903dd.pack": {
+    "generation": "1797423687484504",
+    "md5Hash": "F9FXKmjwrVM7JSYZ6lbQ9w==",
+    "size": "2147483606"
+  },
+  "objects/pack/pack-bef863f094ba5d381c2753528076fa69c3b903dd.rev": {
+    "generation": "1797423663448274",
+    "md5Hash": "jnhAIMqZWU8DBZ3HhOAWTQ==",
+    "size": "59690848"
+  },
+  "objects/pack/pack-c3ae13d0f7bf17506e42be020ccf0bb30b21a969.idx": {
+    "generation": "1797423663565907",
+    "md5Hash": "NraHFkyvJTGigSzPUKjCTA==",
+    "size": "65783348"
+  },
+  "objects/pack/pack-c3ae13d0f7bf17506e42be020ccf0bb30b21a969.pack": {
+    "generation": "1797423675660702",
+    "md5Hash": "Mjje+9HJJnBoCUSTmYncsA==",
+    "size": "2147468947"
+  },
+  "objects/pack/pack-c3ae13d0f7bf17506e42be020ccf0bb30b21a969.rev": {
+    "generation": "1797423662114487",
+    "md5Hash": "crHzTlnWwNV6mGMajN+whg==",
+    "size": "9397520"
+  },
+  "objects/pack/pack-f9a608c0f8e25e10a9ec9d24d7c37f7134fbb95a.idx": {
+    "generation": "1797423663292644",
+    "md5Hash": "DOqQudfeWDGgd9iWUBGGsQ==",
+    "size": "36987392"
+  },
+  "objects/pack/pack-f9a608c0f8e25e10a9ec9d24d7c37f7134fbb95a.pack": {
+    "generation": "1797423680215350",
+    "md5Hash": "mWMIJ9Niwlk6z2fp7gZnmg==",
+    "size": "2147482887"
+  },
+  "objects/pack/pack-f9a608c0f8e25e10a9ec9d24d7c37f7134fbb95a.rev": {
+    "generation": "1797423662788385",
+    "md5Hash": "/aZ3Qi75Kq4xVLKy4eMG9w==",
+    "size": "5283812"
+  },
+  "objects/pack/pack-fe48c847e105aa3cc2ec54a9096894accd82f088.idx": {
+    "generation": "1797423662719574",
+    "md5Hash": "vf5//C7fVc02oI9aVrqbsg==",
+    "size": "29808388"
+  },
+  "objects/pack/pack-fe48c847e105aa3cc2ec54a9096894accd82f088.pack": {
+    "generation": "1797423673709385",
+    "md5Hash": "iT2Fz3vVg0I5Svf4sHdVlQ==",
+    "size": "1733648119"
+  },
+  "objects/pack/pack-fe48c847e105aa3cc2ec54a9096894accd82f088.rev": {
+    "generation": "1797423662347256",
+    "md5Hash": "UUBtH0Fo+YDDO66BidtIrQ==",
+    "size": "4258240"
+  },
+  "packed-refs": {
+    "generation": "1797423662378331",
+    "md5Hash": "PEAl6HvkVvPGCWmEuNg3Rg==",
+    "size": "3120712"
+  }
+}
