@@ -59,7 +59,15 @@ class SnapshotTest(unittest.TestCase):
                 first.write_bytes(good)
                 # A completed part must be reused even if its remote copy is lost.
                 next(root.glob("*-pack01-001-*")).unlink()
-                s.restore(files, cache, 2)
+                with patch.object(s, "run", wraps=s.run) as run:
+                    s.restore(files, cache, 2)
+                    self.assertFalse(any(c.args[1] in ("fsck", "rev-list") for c in run.call_args_list))
+                (cache / "chromium-src.git").rename(root / "quick.git")
+                with patch.object(s, "run", wraps=s.run) as run:
+                    s.restore(files, cache, 2, fsck=True)
+                    self.assertEqual(sum(c.args[:4] == ("git", "fsck", "--full", "--no-dangling")
+                                         for c in run.call_args_list), 1)
+
                 def head(path):
                     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=path)
                 self.assertEqual(head(src), head(cache / "chromium-src.git"))

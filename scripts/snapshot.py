@@ -213,7 +213,7 @@ def assemble(paths, chunks, files, work):
             raise ValueError("Trailing bytes")
 
 
-def restore(files, cache, parallel):
+def restore(files, cache, parallel, *, fsck=False):
     repo = cache / "chromium-src.git"
     if repo.exists():
         raise FileExistsError(f"Refusing to replace {repo}")
@@ -237,11 +237,11 @@ def restore(files, cache, parallel):
             raise ValueError("Unexpected HEAD")
         run("git", "remote", "add", "origin", UPSTREAM, cwd=stage)
         run("git", "rev-parse", "--verify", "HEAD^{commit}", cwd=stage)
-        run("git", "fsck", "--full", "--no-dangling", cwd=stage)
-        run("git", "rev-list", "--count", "HEAD", cwd=stage)
+        if fsck:
+            run("git", "fsck", "--full", "--no-dangling", cwd=stage)
         stage.rename(repo)
         index.replace(cache / "manifest.json")
-        print("Verified bare repository:", repo)
+        print("Restored bare repository:", repo)
 
 
 def main():
@@ -250,12 +250,15 @@ def main():
     parser.add_argument("version", choices=[VERSION])
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache" / VERSION)
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--fsck", action="store_true", help="run full Git object checks during restore")
     args = parser.parse_args()
+    if args.fsck and args.command != "restore":
+        parser.error("--fsck requires restore")
     files = inventory()
     if args.command == "publish":
         publish(files)
     elif args.command == "restore":
-        restore(files, args.cache.resolve(), args.jobs)
+        restore(files, args.cache.resolve(), args.jobs, fsck=args.fsck)
     else:
         for group, paths in groups(files).items():
             for key, size in parts(group, paths, files):

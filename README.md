@@ -25,11 +25,13 @@ docker login registry.cn-shanghai.aliyuncs.com
 
 默认并发数为 2，可用 `--jobs 1` 降低并发，或用 `--cache /absolute/path` 指定存放分片及裸仓库的目录。若 docker 是自定义包装命令，可设置 `DOCKER_BIN=/usr/local/bin/docker`。只提取镜像文件，不启动容器。
 
-中断后执行同一条命令即可复用已校验的完整分片。脚本核对每片 SHA-256 和每个源文件的大小、MD5，然后验证 HEAD 并运行 git fsck。已存在的目标仓库不会被覆盖。默认恢复位置和检查命令如下。
+中断后执行同一条命令即可复用已校验的完整分片。脚本核对每片 SHA-256 和每个源文件的大小、MD5，然后确认 HEAD 指向 main 且能解析到提交。默认跳过全库扫描，恢复时加 `--fsck` 可在生成最终目录前运行 `git fsck --full --no-dangling`。已存在的目标仓库不会被覆盖。默认恢复位置和检查命令如下。
 
 ```sh
 repo=.cache/1712628/chromium-src.git
 git -C "$repo" log -1
+# 已恢复的仓库可按需单独校验
+# git -C "$repo" fsck --full --no-dangling
 git -C "$repo" rev-parse --is-shallow-repository
 git clone "$repo" src
 git -C src remote set-url origin https://chromium.googlesource.com/chromium/src.git
