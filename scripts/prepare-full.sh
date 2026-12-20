@@ -6,6 +6,7 @@ revision=320e043c27115e490236803d38a3bac84239eff5
 tools=c4cdaeebba9b9ed92d041997317ffdbd042158ac
 mkdir "$root"
 cd "$root"
+root=$(pwd -P)
 export DEPOT_TOOLS_UPDATE=0 GIT_TERMINAL_PROMPT=0
 export PATH="$root/depot_tools:$PATH"
 export PYTHONDONTWRITEBYTECODE=1
@@ -17,8 +18,12 @@ shallow_checkout() {
   test "$(git -C "$1" rev-parse HEAD)" = "$3"
 }
 shallow_checkout depot_tools https://chromium.googlesource.com/chromium/tools/depot_tools.git "$tools"
-depot_tools/ensure_bootstrap
-test -s depot_tools/python3_bin_reldir.txt
+# bootstrap_python3 changes directories before reading CIPD's pinned hashes.
+export DEPOT_TOOLS_DIR="$root/depot_tools"
+"$DEPOT_TOOLS_DIR/ensure_bootstrap"
+test -s "$DEPOT_TOOLS_DIR/python3_bin_reldir.txt"
+"$DEPOT_TOOLS_DIR/python-bin/python3" --version
+test -x "$DEPOT_TOOLS_DIR/.cipd_bin/vpython3"
 mkdir checkout
 cd checkout
 cat > .gclient <<'CONFIG'
