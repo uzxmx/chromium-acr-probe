@@ -1,0 +1,50 @@
+name: Full Chromium Linux x64 dependency snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Enter 159.0.8154.112 for the default Linux x64 checkout'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: chromium-pack-probe
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.run_attempt == '1' && github.ref == 'refs/heads/main' && inputs.version == '159.0.8154.112'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test packaging and restoration
+        run: |
+          python3 -B scripts/test_snapshot.py
+          python3 -B scripts/test_dependencies.py
+          python3 -B scripts/test_full.py
+      - name: Prepare disk on the disposable hosted runner
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          if (( $(df -BG --output=avail "$RUNNER_TEMP" | tail -1 | tr -dc '0-9') < 36 )); then
+            sudo rm -rf /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc
+          fi
+          df -h "$RUNNER_TEMP"
+      - name: Synchronize Stable, recursive DEPS, CIPD, GCS and hooks
+        run: bash scripts/prepare-full.sh "$RUNNER_TEMP/chromium-full"
+      - name: Verify GN generation
+        run: python3 -Bu scripts/full.py check "$RUNNER_TEMP/chromium-full"
+      - name: Authenticate to Shanghai ACR
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${ACR_PASSWORD:?}" | docker login registry.cn-shanghai.aliyuncs.com -u "${ACR_USERNAME:?}" --password-stdin
+      - name: Publish verified dependency overlay
+        run: python3 -Bu scripts/full.py publish "$RUNNER_TEMP/chromium-full"
+      - name: Log out
+        if: always()
+        run: docker logout registry.cn-shanghai.aliyuncs.com

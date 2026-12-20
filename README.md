@@ -87,3 +87,18 @@ python3 -B scripts/test_dependencies.py
 GCS 原始文件保存在缓存目录的 `<SHA-256>` 路径，对应标签 `gcs-<SHA-256>`。恢复时按 DEPS 核对长度和 SHA-256。Git 只拉取固定提交的深度 1 历史，按最多 512 MiB 分片，使用 `pack-<SHA-256>` 标签。所有分片就绪后发布 `git-<名称>-<提交>` 清单。恢复时检查分片并建立同名浅检出，保留上游 origin。
 
 恢复命令只填充独立缓存，不改动 Chromium 工作树。清单的 path 字段相对于 src。工具链仍需按上游要求解包，构建前还要处理其他依赖并运行 hooks。
+
+## Linux x64 默认配置全量依赖快照
+
+在 Actions 中手动选择 **Full Chromium Linux x64 dependency snapshot**，使用 main 并输入 `159.0.8154.112`。只运行一个 Job，gclient 并发为 2，hooks 和上传串行。主源码固定在 `320e043c27115e490236803d38a3bac84239eff5`，depot_tools 使用同一版 DEPS 指定的提交。使用默认 Linux x64 配置，包含递归同步、CIPD、GCS、hooks 在工作区内生成的文件和已初始化的 depot_tools。Ubuntu 系统包、其他平台、用户主目录下的临时缓存和编译产物不在快照内。保持 ACR 私有并遵守上游组件的许可条件。
+
+运行器先验证 GN 生成，再登录 ACR。脚本复用已有的 V8、Dawn、DevTools Frontend 和 Catapult 清单，保留它们的嵌套依赖。其余文件按相对路径打包，排除主仓库 Git 数据和未改变的已跟踪文件。gzip 数据流按最多 512 MiB 分片，逐片上传。所有分片成功后才发布 `full-320e043c2711-linux-x64-<清单 SHA256>`。保留清单及其引用的镜像。不要将部分上传视作可恢复快照。
+
+在 Ubuntu 登录 ACR 后，从可信的成功运行日志取得 `Manifest SHA256`，在本目录执行以下命令。源码路径必须是已包含上述提交的本地 Chromium Git 仓库。目标为全新目录，建议和源码放在同一文件系统。
+
+```bash
+python3 -Bu scripts/full.py restore ../.chromium/linux-159 \
+  --source ../.chromium/checkout/src --sha256 "$MANIFEST_SHA256"
+```
+
+下载中断后重复同一命令会复用 `../.chromium/full-cache` 中已校验的分片。恢复会创建独立检出并运行 GN。若仅最后的 GN 检查失败，修复环境后执行 `python3 -Bu scripts/full.py check ../.chromium/linux-159`。验证通过后可在父项目根目录设置 `export CHROMIUM_WORK_DIR="$PWD/.chromium/linux-159"` 使用构建脚本。完整编译仍需系统依赖和额外磁盘空间。
