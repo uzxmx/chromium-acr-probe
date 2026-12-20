@@ -1,0 +1,48 @@
+name: Mirror large Chromium dependencies
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Enter 159.0.8154.112 to check large Linux x64 dependencies'
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: chromium-pack-probe
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.run_attempt == '1' && github.ref == 'refs/heads/main' && inputs.version == '159.0.8154.112'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test mirror reconstruction and integrity checks
+        run: |
+          python3 -B scripts/test_snapshot.py
+          python3 -B scripts/test_dependencies.py
+      - name: Authenticate to Shanghai ACR
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ACR_USERNAME:?Missing ACR_USERNAME}" "${ACR_PASSWORD:?Missing ACR_PASSWORD}"
+          printf '%s' "$ACR_PASSWORD" | docker login registry.cn-shanghai.aliyuncs.com -u "$ACR_USERNAME" --password-stdin
+      - name: Check candidate sizes and publish large dependencies serially
+        run: |
+          set -euo pipefail
+          failed=0
+          for name in rust clang node skia webrtc angle devtools-frontend ffmpeg icu pdfium catapult; do
+            if ! python3 -Bu scripts/dependencies.py publish "$name"; then
+              echo "::error::Failed to process $name"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: Log out
+        if: always()
+        run: docker logout registry.cn-shanghai.aliyuncs.com

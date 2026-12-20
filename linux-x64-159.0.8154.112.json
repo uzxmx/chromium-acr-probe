@@ -1,0 +1,104 @@
+{
+  "chromium": "320e043c27115e490236803d38a3bac84239eff5",
+  "platform": "linux-x64",
+  "dependencies": {
+    "rust": {
+      "path": "third_party/rust-toolchain",
+      "url": "https://storage.googleapis.com/chromium-browser-clang/Linux_x64/rust-toolchain-96a18bf5ffa2b24f9cf3d1c731a9eb121c1acad9-4-llvmorg-24-init-17044-gc3223914.tar.xz?generation=1793896093728872",
+      "sha256": "93a64626620085b45dd8da96dea87cd8699ac78188bd2968eb0164a917d86820",
+      "size": 287943124
+    },
+    "clang": {
+      "path": "third_party/llvm-build/Release+Asserts",
+      "url": "https://storage.googleapis.com/chromium-browser-clang/Linux_x64/clang-llvmorg-24-init-17044-gc3223914-1.tar.xz?generation=1793384402930380",
+      "sha256": "4312432fd57f94766b62264161ec4afabeaca066fc812cf038efa88c154ef4da",
+      "size": 58862184
+    },
+    "libclang": {
+      "path": "third_party/llvm-libclang",
+      "url": "https://storage.googleapis.com/chromium-browser-clang/Linux_x64/rust-libclang-96a18bf5ffa2b24f9cf3d1c731a9eb121c1acad9-4-llvmorg-24-init-17044-gc3223914.tar.xz?generation=1793896096203442",
+      "sha256": "a111564c0a12e67af48bfb093377671cc453a8d6a4308fc4822a37b44556c51a",
+      "size": 23178056
+    },
+    "objdump": {
+      "path": "third_party/llvm-build/Release+Asserts",
+      "url": "https://storage.googleapis.com/chromium-browser-clang/Linux_x64/llvmobjdump-llvmorg-24-init-17044-gc3223914-1.tar.xz?generation=1793384403555966",
+      "sha256": "0060c82105b8062ea0f405a087d035248748b75bf46ea3dc1050b8b5a479dbd6",
+      "size": 6027024
+    },
+    "node": {
+      "path": "third_party/node/linux",
+      "url": "https://storage.googleapis.com/chromium-nodejs/744e6926ffdd4a4fb2080ae2b9ce4575490261e7?generation=1767604834866657",
+      "sha256": "bdea62a6857735d62165ec97242d79a693564c72d551890c4d009d2355abf14c",
+      "size": 53566970
+    },
+    "npm": {
+      "path": "third_party/node/node_modules",
+      "url": "https://storage.googleapis.com/chromium-nodejs/8b170cc9b6a9725b4082b7b2255ca797bc80ea5f?generation=1792004641957491",
+      "sha256": "5b5e38c58094ee898b1eceb29df7d3a2a2e6b07add6a05b4c554eef0dfb56465",
+      "size": 11436046
+    },
+    "amd64": {
+      "path": "build/linux/debian_bullseye_amd64-sysroot",
+      "url": "https://storage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e?generation=1792192152972543",
+      "sha256": "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
+      "size": 19314716
+    },
+    "i386": {
+      "path": "build/linux/debian_bullseye_i386-sysroot",
+      "url": "https://storage.googleapis.com/chrome-linux-sysroot/854e63992a633c8d54b69959d7b789453239d7f4bc30216594f0e3eb1b520402?generation=1792192792939606",
+      "sha256": "854e63992a633c8d54b69959d7b789453239d7f4bc30216594f0e3eb1b520402",
+      "size": 19375240
+    },
+    "v8": {
+      "path": "v8",
+      "url": "https://chromium.googlesource.com/v8/v8.git",
+      "revision": "ac27cdef9f6b34eb0df0842974001cc4fcca4dbc"
+    },
+    "skia": {
+      "path": "third_party/skia",
+      "url": "https://skia.googlesource.com/skia.git",
+      "revision": "9512aca3e71f1f5b9d8148e3936b43e7213d3c91"
+    },
+    "webrtc": {
+      "path": "third_party/webrtc",
+      "url": "https://webrtc.googlesource.com/src.git",
+      "revision": "e4a7ca72d35873b589b3b5cb85bb016c60b2534d"
+    },
+    "angle": {
+      "path": "third_party/angle",
+      "url": "https://chromium.googlesource.com/angle/angle.git",
+      "revision": "a7c669049dfa4981aa817c3132148d7e765645e2"
+    },
+    "dawn": {
+      "path": "third_party/dawn",
+      "url": "https://dawn.googlesource.com/dawn.git",
+      "revision": "0538bada48babf48af3401c0a34706536fd46a3d"
+    },
+    "devtools-frontend": {
+      "path": "third_party/devtools-frontend/src",
+      "url": "https://chromium.googlesource.com/devtools/devtools-frontend",
+      "revision": "40da9a2f224cd64c35cc55d804891e70885339ba"
+    },
+    "ffmpeg": {
+      "path": "third_party/ffmpeg",
+      "url": "https://chromium.googlesource.com/chromium/third_party/ffmpeg.git",
+      "revision": "69fcec9338cdd9f1c48ee80851c2edbb337328b7"
+    },
+    "icu": {
+      "path": "third_party/icu",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git",
+      "revision": "d3c612f4414600bd06a68db89944df130b5bc248"
+    },
+    "pdfium": {
+      "path": "third_party/pdfium",
+      "url": "https://pdfium.googlesource.com/pdfium.git",
+      "revision": "0e1e2a6f7b72d979f6771d922c61c3c52323632a"
+    },
+    "catapult": {
+      "path": "third_party/catapult",
+      "url": "https://chromium.googlesource.com/catapult.git",
+      "revision": "41561ed5d95bf57917114f37e1523b33c4e031f1"
+    }
+  }
+}

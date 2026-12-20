@@ -6,7 +6,7 @@
 
 目标仓库为 `registry.cn-shanghai.aliyuncs.com/uzxmx/chromium-workbench`。在 GitHub 的 Repository secrets 中配置 `ACR_USERNAME` 和 `ACR_PASSWORD`，使用具有目标仓库读写权限的 ACR 账号。
 
-在 Actions 中选择 **Build Chromium source snapshot**，选择 main，输入 `1712628`，手动运行一次。没有 push、定时或 PR 触发器。两个工作流共享并发组，同一次运行的 Re-run 会跳过任务。重复点击 Run workflow 会创建新的运行。
+在 Actions 中选择 **Build Chromium source snapshot**，选择 main，输入 `1712628`，手动运行一次。没有 push、定时或 PR 触发器。所有工作流共享并发组，同一次运行的 Re-run 会跳过任务。重复点击 Run workflow 会创建新的运行。
 
 一个 Job 按顺序读取 [官方缓存](https://storage.googleapis.com/storage/v1/b/chromium-git-cache/o?prefix=v2%2Fchromium.googlesource.com-chromium-src%2F1712628%2F)。每次最多处理一个 Pack 或一组元数据。脚本验证固定对象版本、大小、MD5、Pack 校验尾部及索引格式。清单只包含 7 个 Pack、对应的 idx 和 rev、HEAD 和 packed-refs，不导入上游配置。快照被上游清理后，缺失的源文件无法靠重新运行补回。
 
@@ -67,3 +67,23 @@ bash /path/to/check.sh RUN_ID SHA256
 ```
 
 全量恢复会依赖已验证的 probe-50006676496 标签，请勿删除。
+
+## Linux x64 Stable 依赖镜像
+
+[依赖清单](linux-x64-159.0.8154.112.json) 对应 Chromium `159.0.8154.112` 的 [DEPS](https://chromium.googlesource.com/chromium/src/+/320e043c27115e490236803d38a3bac84239eff5/DEPS)。范围为 8 个工具链和运行环境文件、10 个独立源码仓库。清单描述计划镜像的对象，实际发布状态以 ACR 为准。它不涵盖全部递归依赖、CIPD、hooks 或系统软件包。
+
+在 Actions 中选择 **Mirror large Chromium dependencies**，分支选 main，输入 `159.0.8154.112` 手动运行一次。单个 Job 依次处理候选项，不会在 push 或定时任务中运行。已有 ACR 标签会跳过。某项失败时继续处理下一项，最后汇报失败，不自动重试。
+
+只为至少 100 MiB 的单个压缩文件或 Git 浅仓库包新增镜像。已知大小的 GCS 文件在下载前筛选。Git 上游未提供指定提交的浅仓库大小，因此先在 runner 上拉取候选仓库并打包，低于门槛时打印 `Direct download` 并跳过上传。其余依赖留给 Ubuntu 在同步时从上游直接下载。此前已发布的小包保留，不再补做。
+
+在 Ubuntu 登录上海 ACR 后，从本目录按已发布的名称恢复。例如下列命令会校验 Rust 工具链文件。
+
+```sh
+python3 -B scripts/dependencies.py --help
+python3 -B scripts/dependencies.py restore rust --cache ../.chromium/dependency-cache
+python3 -B scripts/test_dependencies.py
+```
+
+GCS 原始文件保存在缓存目录的 `<SHA-256>` 路径，对应标签 `gcs-<SHA-256>`。恢复时按 DEPS 核对长度和 SHA-256。Git 只拉取固定提交的深度 1 历史，按最多 512 MiB 分片，使用 `pack-<SHA-256>` 标签。所有分片就绪后发布 `git-<名称>-<提交>` 清单。恢复时检查分片并建立同名浅检出，保留上游 origin。
+
+恢复命令只填充独立缓存，不改动 Chromium 工作树。清单的 path 字段相对于 src。工具链仍需按上游要求解包，构建前还要处理其他依赖并运行 hooks。

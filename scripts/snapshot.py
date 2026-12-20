@@ -93,18 +93,25 @@ def tag(key, sha):
     return f"{VERSION}-{key}-{sha}"
 
 
+def image_exists(name):
+    ref = f"{IMAGE}:{name}"
+    result = subprocess.run([DOCKER, "manifest", "inspect", ref],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if result.returncode == 0:
+        return True
+    if not any(x in result.stderr.lower() for x in ("no such manifest", "manifest unknown",
+                                                     "manifest_unknown", "not found")):
+        raise RuntimeError(f"Registry lookup failed for {ref}: {result.stderr}")
+    if name == PROBE_TAG:
+        raise RuntimeError(f"Cannot confirm probe: {result.stderr}")
+    return False
+
+
 def publish_image(path, name, resume=True):
     ref = f"{IMAGE}:{name}"
-    if resume:
-        result = subprocess.run([DOCKER, "manifest", "inspect", ref],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        if result.returncode == 0:
-            print("Reusing", ref)
-            return
-        if not any(x in result.stderr.lower() for x in ("no such manifest", "manifest unknown", "manifest_unknown", "not found")):
-            raise RuntimeError(f"Registry lookup failed for {ref}: {result.stderr}")
-        if name == PROBE_TAG:
-            raise RuntimeError(f"Cannot confirm probe: {result.stderr}")
+    if resume and image_exists(name):
+        print("Reusing", ref)
+        return
     started = time.monotonic()
     # Import a single tar layer without retaining BuildKit cache on the runner.
     with tempfile.TemporaryFile() as tar:
