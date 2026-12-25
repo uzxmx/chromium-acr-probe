@@ -1,0 +1,84 @@
+name: Full Chromium macOS arm64 dependency snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Enter 159.0.8154.112 for the default macOS arm64 checkout'
+        required: true
+        type: string
+      skip_gn:
+        description: 'Skip gn gen verification if runner Xcode SDK is older than required'
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: chromium-pack-probe
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.run_attempt == '1' && github.ref == 'refs/heads/main' && inputs.version == '159.0.8154.112'
+    runs-on: macos-15
+    timeout-minutes: 330
+    env:
+      OCI_BACKEND: crane
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install GNU tar and crane
+        run: |
+          command -v gtar >/dev/null || brew install gnu-tar
+          command -v crane >/dev/null || brew install crane
+          gtar --version | head -1
+          crane version
+      - name: Test packaging and restoration
+        run: |
+          python3 -B scripts/test_snapshot.py
+          python3 -B scripts/test_dependencies.py
+          python3 -B scripts/test_full.py
+      - name: Select latest Xcode and free disk on the disposable hosted runner
+        run: |
+          set -euo pipefail
+          test "${{ runner.environment }}" = github-hosted
+          df -h "$RUNNER_TEMP"
+          latest_xcode=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$latest_xcode" ]; then
+            sudo xcode-select -s "$latest_xcode/Contents/Developer"
+            for app in /Applications/Xcode*.app; do
+              [ "$app" = "$latest_xcode" ] && continue
+              sudo rm -rf "$app"
+            done
+          fi
+          xcodebuild -version || true
+          xcrun --sdk macosx --show-sdk-version || true
+          sudo rm -rf /Library/Developer/CoreSimulator \
+            /Users/runner/Library/Android \
+            /usr/local/lib/android \
+            /Applications/Visual\ Studio.app \
+            /Applications/Firefox.app \
+            /Applications/Google\ Chrome.app \
+            /Applications/Microsoft\ Edge.app || true
+          df -h "$RUNNER_TEMP"
+      - name: Synchronize Stable, recursive DEPS, CIPD, GCS and hooks
+        run: bash scripts/prepare-full.sh "$RUNNER_TEMP/chromium-full"
+      - name: Verify workspace and GN generation
+        run: |
+          if [ "${{ inputs.skip_gn }}" = "true" ]; then
+            python3 -Bu scripts/full.py check "$RUNNER_TEMP/chromium-full" --platform mac-arm64 --skip-gn
+          else
+            python3 -Bu scripts/full.py check "$RUNNER_TEMP/chromium-full" --platform mac-arm64
+          fi
+      - name: Authenticate to Shanghai ACR
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${ACR_PASSWORD:?}" | crane auth login registry.cn-shanghai.aliyuncs.com -u "${ACR_USERNAME:?}" --password-stdin
+      - name: Publish verified dependency overlay
+        run: python3 -Bu scripts/full.py publish "$RUNNER_TEMP/chromium-full" --platform mac-arm64
+      - name: Log out
+        if: always()
+        run: crane auth logout registry.cn-shanghai.aliyuncs.com

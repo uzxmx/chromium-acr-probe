@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import time
 
@@ -21,6 +22,8 @@ CHUNK = 512 * 1024**2
 PROBE = "33f6d0135594075acd6830142aae2eec2f147fee4e60531cc7916f519ffb9795"
 PROBE_TAG = "probe-50006676496"
 DOCKER = os.getenv("DOCKER_BIN", "docker")
+CRANE = os.getenv("CRANE_BIN", "crane")
+OCI_BACKEND = os.getenv("OCI_BACKEND", "docker")
 
 
 def run(*args, **opts):
@@ -95,12 +98,17 @@ def tag(key, sha):
 
 def image_exists(name):
     ref = f"{IMAGE}:{name}"
-    result = subprocess.run([DOCKER, "manifest", "inspect", ref],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if OCI_BACKEND == "crane":
+        cmd = [CRANE, "digest", ref]
+    elif OCI_BACKEND == "docker":
+        cmd = [DOCKER, "manifest", "inspect", ref]
+    else:
+        raise ValueError(f"Unsupported OCI_BACKEND: {OCI_BACKEND}")
+    result = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if result.returncode == 0:
         return True
     if not any(x in result.stderr.lower() for x in ("no such manifest", "manifest unknown",
-                                                     "manifest_unknown", "not found")):
+                                                     "manifest_unknown", "not found", "404")):
         raise RuntimeError(f"Registry lookup failed for {ref}: {result.stderr}")
     if name == PROBE_TAG:
         raise RuntimeError(f"Cannot confirm probe: {result.stderr}")
@@ -113,9 +121,19 @@ def publish_image(path, name, resume=True):
         print("Reusing", ref)
         return
     started = time.monotonic()
+    env = dict(os.environ, COPYFILE_DISABLE="1")
+    if OCI_BACKEND == "crane":
+        with tempfile.TemporaryDirectory() as tmp:
+            layer = Path(tmp) / "layer.tar"
+            run("tar", "-C", path.parent, "-cf", layer, path.name, env=env)
+            run(CRANE, "append", "--platform=linux/amd64", "-f", layer, "-t", ref)
+        print(f"{name}: {time.monotonic() - started:.1f}s")
+        return
+    if OCI_BACKEND != "docker":
+        raise ValueError(f"Unsupported OCI_BACKEND: {OCI_BACKEND}")
     # Import a single tar layer without retaining BuildKit cache on the runner.
     with tempfile.TemporaryFile() as tar:
-        run("tar", "-C", path.parent, "-cf", "-", path.name, stdout=tar)
+        run("tar", "-C", path.parent, "-cf", "-", path.name, stdout=tar, env=env)
         tar.seek(0)
         run(DOCKER, "import", "--platform=linux/amd64", "-", ref, stdin=tar)
     try:
@@ -172,6 +190,32 @@ def copy_bytes(src, dst, count):
 
 def extract(name, member, target):
     ref = f"{IMAGE}:{name}"
+    if OCI_BACKEND == "crane":
+        with subprocess.Popen([CRANE, "export", "--platform=linux/amd64", ref, "-"],
+                              stdout=subprocess.PIPE) as proc:
+            found = False
+            try:
+                with tarfile.open(fileobj=proc.stdout, mode="r|*") as archive:
+                    for info in archive:
+                        if info.name.lstrip("./") != member:
+                            continue
+                        if found or not info.isreg():
+                            raise ValueError("Unexpected layer entry")
+                        src = archive.extractfile(info)
+                        if src is None:
+                            raise ValueError("Unexpected layer entry")
+                        with src, target.open("wb") as dst:
+                            shutil.copyfileobj(src, dst)
+                        found = True
+            finally:
+                proc.stdout.close()
+            if proc.wait():
+                raise RuntimeError(f"crane export failed for {ref}")
+            if not found:
+                raise ValueError(f"Missing layer entry: {member}")
+        return
+    if OCI_BACKEND != "docker":
+        raise ValueError(f"Unsupported OCI_BACKEND: {OCI_BACKEND}")
     had_image = subprocess.run([DOCKER, "image", "inspect", ref],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     if not had_image or member == "manifest.json":

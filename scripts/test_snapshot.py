@@ -74,6 +74,61 @@ class SnapshotTest(unittest.TestCase):
                 with self.assertRaises(FileExistsError):
                     s.restore(files, cache, 1)
 
+    def test_crane_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            part = root / "part"
+            part.write_bytes(b"hello-crane")
+            pushed = {}
+
+            real_run = subprocess.run
+            real_popen = subprocess.Popen
+
+            def fake_subproc_run(cmd, **opts):
+                seq = list(cmd)
+                if seq[:2] == ["crane", "digest"]:
+                    ref = seq[2]
+                    if ref in pushed:
+                        return subprocess.CompletedProcess(seq, 0, "", "")
+                    return subprocess.CompletedProcess(seq, 1, "", "MANIFEST_UNKNOWN")
+                if seq[:2] == ["crane", "append"]:
+                    layer = Path(seq[seq.index("-f") + 1])
+                    ref = seq[seq.index("-t") + 1]
+                    pushed[ref] = layer.read_bytes()
+                    return subprocess.CompletedProcess(seq, 0, "", "")
+                return real_run(cmd, **opts)
+
+            class FakeExport:
+                def __init__(self, data):
+                    self.stdout = tempfile.TemporaryFile()
+                    self.stdout.write(data)
+                    self.stdout.seek(0)
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    self.stdout.close()
+
+                def wait(self):
+                    return 0
+
+            def fake_popen(cmd, **kw):
+                seq = list(cmd)
+                if seq[:2] == ["crane", "export"]:
+                    return FakeExport(pushed[seq[3]])
+                return real_popen(cmd, **kw)
+
+            with patch.object(s, "OCI_BACKEND", "crane"), patch.object(s, "CRANE", "crane"), \
+                 patch.object(s.subprocess, "run", side_effect=fake_subproc_run), \
+                 patch.object(s.subprocess, "Popen", side_effect=fake_popen):
+                self.assertFalse(s.image_exists("test-tag"))
+                s.publish_image(part, "test-tag")
+                self.assertTrue(s.image_exists("test-tag"))
+                out = root / "out"
+                s.extract("test-tag", "part", out)
+                self.assertEqual(out.read_bytes(), b"hello-crane")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,3 +102,21 @@ python3 -Bu scripts/full.py restore ../.chromium/linux-159 \
 ```
 
 下载中断后重复同一命令会复用 `../.chromium/full-cache` 中已校验的分片。恢复会创建独立检出并运行 GN。若仅最后的 GN 检查失败，修复环境后执行 `python3 -Bu scripts/full.py check ../.chromium/linux-159`。验证通过后可在父项目根目录设置 `export CHROMIUM_WORK_DIR="$PWD/.chromium/linux-159"` 使用构建脚本。完整编译仍需系统依赖和额外磁盘空间。
+
+## macOS arm64 默认配置全量依赖快照
+
+在 Actions 中手动选择 **Full Chromium macOS arm64 dependency snapshot**（`full-mac.yml`），使用 main 并输入 `159.0.8154.112`。工作流在 `macos-15` Apple Silicon runner 上运行，使用 `gtar` 打包并通过 `crane`（`OCI_BACKEND=crane`）直接推送标准单层 OCI 镜像到上海 ACR，无需 Docker Daemon。同样复用已有的 V8、Dawn、DevTools Frontend 和 Catapult 仓库镜像，发布标签为 `full-320e043c2711-mac-arm64-<清单 SHA256>`。若 runner 上的 Xcode SDK 低于目标要求，可在手动触发时勾选 `skip_gn` 先发布依赖快照，待本机满足 Xcode 后再执行校验。
+
+在 Apple Silicon Mac 登录上海 ACR 后（可使用 `docker login` 或 `crane auth login`），从可信的成功运行日志取得 `Manifest SHA256`，在本目录执行以下命令：
+
+```bash
+# 使用 Docker 恢复（默认）
+python3 -Bu scripts/full.py restore ../.chromium/mac-159 \
+  --platform mac-arm64 --source ../.chromium/checkout/src --sha256 "$MANIFEST_SHA256"
+
+# 若本机未安装 Docker，也可使用 crane 恢复
+OCI_BACKEND=crane python3 -Bu scripts/full.py restore ../.chromium/mac-159 \
+  --platform mac-arm64 --source ../.chromium/checkout/src --sha256 "$MANIFEST_SHA256"
+```
+
+若本机 Xcode 尚未升级，可在 `restore` 末尾追加 `--skip-gn` 先完成恢复，升级 Xcode 后再运行 `python3 -Bu scripts/full.py check ../.chromium/mac-159 --platform mac-arm64`。

@@ -71,23 +71,43 @@ class FullTest(unittest.TestCase):
             pull.assert_called_once()
             self.assertEqual((cache / parts[0]["sha256"]).read_bytes(), b"abc")
 
-    @unittest.skipUnless(sys.platform.startswith("linux"), "GNU tar on Linux")
+    def test_platform_manifest_isolation(self):
+        cache = self.root / "mac-cache"
+        with patch.object(f.s, "CHUNK", 3), patch.object(f.s, "publish_image", self.push), \
+             patch.object(f.s, "extract", side_effect=self.pull):
+            parts = f.upload(io.BytesIO(b"xyz"), self.root)
+            manifest = self.root / "manifest.json"
+            manifest.write_text(json.dumps(dict(format=1, platform="mac-arm64",
+                                                chromium=f.REV, tools=f.TOOLS,
+                                                external=[], parts=parts)))
+            sha = f.s.digest(manifest).hexdigest()
+            mac_tag = f.PLATFORMS["mac-arm64"]["tag"] + "-" + sha
+            self.push(manifest, mac_tag)
+            data = f.download(cache, sha, platform="mac-arm64")
+            self.assertEqual(data["platform"], "mac-arm64")
+            # Reject a mac-arm64 manifest when requested as linux-x64.
+            self.push(manifest, f.PLATFORMS["linux-x64"]["tag"] + "-" + sha)
+            with self.assertRaises(ValueError):
+                f.download(self.root / "linux-cache", sha, platform="linux-x64")
+
+    @unittest.skipUnless(sys.platform.startswith("linux") or shutil.which("gtar"),
+                         "GNU tar required")
     def test_roundtrip(self):
         with patch.object(f, "REV", self.rev), patch.object(f.s, "image_exists", return_value=False), \
              patch.object(f.s, "publish_image", self.push), patch.object(f.s, "extract", self.pull), \
              patch.object(f, "check") as check:
-            f.publish(self.work)
-            sha = next(self.storage.glob("full-*")).name[-64:]
+            f.publish(self.work, platform="mac-arm64")
+            sha = next(self.storage.glob("full-*-mac-arm64-*")).name[-64:]
             dest = self.root / "clone"
-            f.restore(self.src, dest, sha)
-            check.assert_called_once_with(dest)
+            f.restore(self.src, dest, sha, platform="mac-arm64", skip_gn=True)
+            check.assert_called_once_with(dest, platform="mac-arm64", skip_gn=True)
             src = dest / "checkout/src"
             self.assertTrue((src / "link").is_symlink())
             self.assertTrue((src / "tool").stat().st_mode & 0o111)
             self.assertEqual((src / "DEPS").read_text(), "tracked")
             self.assertEqual(f.git(src, "rev-parse", "HEAD"), self.rev)
             with self.assertRaises(FileExistsError):
-                f.restore(self.src, dest, sha)
+                f.restore(self.src, dest, sha, platform="mac-arm64")
 
 
 if __name__ == "__main__":
