@@ -44,19 +44,31 @@ jobs:
           test "${{ runner.environment }}" = github-hosted
           df -h "$RUNNER_TEMP"
           ls -ld /Applications/Xcode*.app || true
-          latest_xcode=$(
-            for app in /Applications/Xcode_*.app /Applications/Xcode.app; do
-              [ -d "$app" ] && [ ! -L "$app" ] && printf '%s\n' "$app"
-            done | sort -V | tail -1
+          latest_xcode=$(python3 - <<'PY'
+          import glob, os, re
+
+          def version_key(path):
+              return [int(part) for part in re.findall(r'\d+', os.path.basename(path))]
+
+          candidates = [
+              path for path in glob.glob('/Applications/Xcode*.app')
+              if os.path.isdir(path) and not os.path.islink(path)
+          ]
+          print(max(candidates, key=version_key) if candidates else '')
+          PY
           )
           echo "Selected Xcode: ${latest_xcode:-<none>}"
           if [ -n "$latest_xcode" ]; then
             sudo xcode-select -s "$latest_xcode/Contents/Developer"
             for app in /Applications/Xcode*.app; do
-              [ "$app" = "$latest_xcode" ] && continue
+              if [ "$app" = "$latest_xcode" ]; then
+                continue
+              fi
               if [ -L "$app" ]; then
                 target=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$app")
-                [ "$target" = "$latest_xcode" ] && continue
+                if [ "$target" = "$latest_xcode" ]; then
+                  continue
+                fi
               fi
               sudo rm -rf "$app"
             done
